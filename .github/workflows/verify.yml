@@ -1,0 +1,48 @@
+name: Formal Verification & Reproducibility Audit
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify SHA256SUMS manifest
+        run: |
+          sha256sum -c SHA256SUMS
+
+      - name: Static forbidden-token scan
+        run: |
+          if grep -rnE '\b(sorry|admit|axiom|native_decide|decide|unsafe|implemented_by|extern)\b' KSCS/ Audit.lean; then
+            echo "ERROR: Forbidden token detected in Lean sources!"
+            exit 1
+          fi
+          echo "PASS: Zero forbidden tokens found."
+
+      - name: Install elan & pinned Lean 4 toolchain
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+
+      - name: Build Lean 4 project with warnings-as-errors
+        run: |
+          lake clean && lake build -- -DwarningAsError=true
+
+      - name: Run Audit.lean and verify only standard axioms are used
+        run: |
+          lake env lean -DwarningAsError=true Audit.lean | tee /tmp/audit_axioms.txt
+          if grep -E 'sorryAx|ofReduceBool|Lean\.trustCompiler' /tmp/audit_axioms.txt; then
+            echo "ERROR: Disallowed axiom detected!"
+            exit 1
+          fi
+          echo "PASS: Only Lean standard axioms detected."
+
+      - name: Run independent brute-force Python verifier & negative controls
+        run: |
+          python3 verify.py

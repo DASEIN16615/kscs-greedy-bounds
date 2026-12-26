@@ -1,0 +1,221 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[a4paper,margin=22mm]{geometry}
+\usepackage{mathptmx}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs,tabularx}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=primary,citecolor=primary,urlcolor=primary]{hyperref}
+
+\definecolor{primary}{RGB}{24,68,128}
+\hypersetup{
+  pdftitle={Completing the Refutation of the Cazaux--Rivals Conjecture: Improved Lower Bounds for Fixed-Length Greedy Superstrings at k = 4 and k = 5},
+  pdfauthor={Chengyuan Liu}
+}
+\setlength{\parskip}{6pt plus 2pt minus 1pt}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}{Corollary}
+\newtheorem{lemma}{Lemma}
+\newtheorem{remark}{Remark}
+
+\newcommand{\OPT}{\operatorname{OPT}}
+\newcommand{\GREEDY}{\operatorname{GREEDY}}
+\newcommand{\ov}{\operatorname{ov}}
+\newcommand{\CSpec}{\operatorname{CSpec}}
+
+\title{\textbf{Completing the Refutation of the Cazaux--Rivals Conjecture:\\
+Improved Lower Bounds for Fixed-Length Greedy Superstrings at $k = 4$ and $k = 5$}}
+
+\author{Chengyuan Liu\thanks{Capital Normal University, Beijing, China. AI-assisted tools were used for search scripting, Lean~4 proof engineering, and manuscript editing; the author takes full responsibility for all claims, and every theorem is machine-checked by Lean~4.14.0.}}
+
+\date{December 24, 2026}
+
+\emergencystretch=2em
+\begin{document}
+\maketitle
+
+\begin{abstract}
+In the fixed-length Shortest Common Superstring problem ($k$-SCS), one is given a finite set $S \subseteq \Sigma^k$ of distinct length-$k$ strings and seeks a shortest string containing every element of $S$ as a contiguous substring. Let $\rho_k$ denote the worst-case approximation ratio of the classical Maximum-Overlap Greedy algorithm ($\GREEDY$) on $k$-SCS. Cazaux and Rivals~(2018) proved $\rho_k \ge 2 - 1/k$ for all $k \ge 2$ and conjectured that this bound is tight ($\rho_k = 2 - 1/k$). Recently, Chukhin et al.~(2026) refuted the 40-year-old Greedy Superstring Conjecture for general instances and, in the fixed-length setting, established the exact value $\rho_3 = 9/5$ and $\rho_k \ge 2$ for all $k \ge 6$---leaving $k = 4$ ($\rho_4 \ge 7/4$) and $k = 5$ ($\rho_5 \ge 9/5$) as the only two unresolved cases of the Cazaux--Rivals conjecture.
+
+We resolve both remaining cases by constructing explicit, iterated multi-cycle de Bruijn gadgets with fresh per-block marker symbols, proving
+\[
+\rho_4 \ge \frac{23}{12} \approx 1.9167 \quad \text{and} \quad \rho_5 \ge \frac{39}{20} = 1.95.
+\]
+Combined with the results of Chukhin et al., this completes the refutation of the Cazaux--Rivals conjecture for \emph{every} $k \ge 3$ (leaving $k = 2$, where $\rho_2 = 3/2$, as the unique length at which the conjecture holds), narrowing the known arbitrary-tie-breaking intervals to $\rho_4 \in [23/12, 5/2]$ and $\rho_5 \in [39/20, 3]$. Every construction is independently verified from raw $k$-mers by a brute-force global-maximum-overlap replay script with three adversarial negative controls, and both main theorems---including pairwise distinctness, OPT upper bounds, and end-to-end 3-phase greedy reachability from raw $k$-mers---are machine-verified in pure Lean~4 (\texttt{v4.14.0}) with zero external dependencies.
+\end{abstract}
+
+\section{Introduction}
+
+The Shortest Common Superstring (SCS) problem is a foundational NP-hard optimization problem modeling genome assembly and data compression~\cite{GMS80,TU88}. Its simplest and most widely studied heuristic is the \emph{Maximum-Overlap Greedy} algorithm ($\GREEDY$): starting from the input set $S$, repeatedly select an ordered pair $(p, q)$ of distinct strings maximizing the suffix-prefix overlap $\ov(p, q)$ (breaking ties arbitrarily) and replace $p, q$ with their overlap merge $p \odot q$ until a single string remains. For nearly four decades, Tarhio and Ukkonen's~\cite{TU88} \emph{Greedy Superstring Conjecture} posited that $\GREEDY$ achieves approximation ratio $2$.
+
+In a landmark 2026 breakthrough, Chukhin, Gajjala, Harviainen, Kulikov, Mihajlin, Shibata, and Smal~\cite{Chukhin26a,Chukhin26b} refuted the Greedy Superstring Conjecture by constructing general instances with approximation ratio approaching $2.4$ (while tightening the general upper bound to $3$). In the fixed-length restriction $k$-SCS, where every input string has length exactly $k$, Cazaux and Rivals~\cite{CR18} established $\rho_k \ge 2 - 1/k$ and conjectured $\rho_k = 2 - 1/k$ for all $k \ge 2$. While $\rho_2 = 3/2$ holds for $2$-SCS (which is in $\mathsf{P}$), Chukhin et al.~\cite{Chukhin26a} proved $\rho_3 = 9/5 > 5/3$ and $\rho_k \ge 2 > 2 - 1/k$ for all $k \ge 6$. However, the intermediate lengths $k = 4$ and $k = 5$ remained untouched at their 2018 lower bounds $\rho_4 \ge 7/4 = 1.75$ and $\rho_5 \ge 9/5 = 1.80$. Under arbitrary tie-breaking, the best known upper bounds are $\rho_4 \le 5/2$~\cite{CR18,Chukhin26b} and $\rho_5 \le 3$~\cite{Chukhin26b}, while Kulikov, Savinov, and Sluzhaev~\cite{CPM15} proved a $2$-approximation for $4$-SCS under a restricted tie-breaking rule that prioritizes strings of the form $\texttt{aaaa}$.
+
+\paragraph{Our Contributions.}
+We settle the Cazaux--Rivals conjecture for $k = 4$ and $k = 5$ via compact multi-cycle cyclic-$k$-spectrum constructions:
+\begin{enumerate}
+  \item \textbf{Theorem~\ref{thm:k4} ($k = 4$)}: $\rho_4 \ge \frac{23}{12} \approx 1.91667$ (with a zero-residual-overlap 3-cycle corollary $\rho_4 \ge \frac{19}{10} = 1.90$), improving the prior $7/4 = 1.75$ lower bound within the arbitrary-tie-breaking interval $[23/12, 5/2]$~\cite{CR18,Chukhin26b}.
+  \item \textbf{Theorem~\ref{thm:k5} ($k = 5$)}: $\rho_5 \ge \frac{39}{20} = 1.95$ (with a zero-residual-overlap 4-cycle corollary $\rho_5 \ge \frac{33}{17} \approx 1.94118$).
+  \item \textbf{Complete Refutation for All $k \ge 3$}: Combining Theorems~\ref{thm:k4}--\ref{thm:k5} with~\cite{Chukhin26a,Chukhin26b} yields $\rho_k > 2 - 1/k$ for every $k \ge 3$ (Table~\ref{tab:summary}).
+  \item \textbf{Independent Verification \& End-to-End Formalization}: We provide an independent brute-force Python verifier (\texttt{verify.py}) with three negative controls, a C++ multi-cycle search engine (\texttt{search.cpp}), and a zero-dependency Lean~4 (\texttt{v4.14.0}) end-to-end formalization verifying pairwise distinctness, OPT upper bounds, complete 3-phase greedy reachability from raw $k$-mers, and asymptotic rational lower bounds.
+\end{enumerate}
+
+\begin{table}[!htbp]
+\centering
+\caption{Status of the fixed-length greedy approximation ratio $\rho_k$ under arbitrary tie-breaking relative to the Cazaux--Rivals conjecture $\rho_k = 2 - 1/k$. ($^\dagger$Under a restricted tie-breaking rule prioritizing $\texttt{aaaa}$, Kulikov, Savinov, and Sluzhaev~\cite{CPM15} proved a $2$-approximation for $4$-SCS.)}
+\label{tab:summary}
+\begin{tabularx}{\linewidth}{c c c c X}
+\toprule
+$k$ & Cazaux--Rivals ($2 - 1/k$) & Prior Best Bounds & \textbf{New Lower Bound} & Status of Conjecture \\
+\midrule
+$2$ & $3/2 = 1.500$ & $\rho_2 = 3/2$ & --- & Holds (tight) \\
+$3$ & $5/3 \approx 1.667$ & $\rho_3 = 9/5 = 1.800$~\cite{Chukhin26a} & --- & Refuted~\cite{Chukhin26a} \\
+$4$ & $7/4 = 1.750$ & $[1.750,\, 2.500]$~\cite{CR18,Chukhin26b}$^\dagger$ & $\mathbf{23/12 \approx 1.917}$ & \textbf{Refuted (Theorem~\ref{thm:k4})} \\
+$5$ & $9/5 = 1.800$ & $[1.800,\, 3.000]$~\cite{CR18,Chukhin26b} & $\mathbf{39/20 = 1.950}$ & \textbf{Refuted (Theorem~\ref{thm:k5})} \\
+$\ge 6$ & $2 - 1/k$ & $\rho_k \ge 2$~\cite{Chukhin26a} & --- & Refuted~\cite{Chukhin26a} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Preliminaries and Cyclic-$k$-Spectrum Framework}
+
+For finite strings $u, v \in \Sigma^*$, write $u \sqsubseteq v$ if $u$ is a contiguous substring of $v$. Let $\ov(u, v) = \max\{\ell \ge 0 \mid \text{suffix}_\ell(u) = \text{prefix}_\ell(v)\}$ and $u \odot v = u \cdot v[\ov(u, v)..]$. Given a finite nonempty set $S \subseteq \Sigma^k$ of distinct length-$k$ strings, $\OPT(S)$ denotes the minimum length of a common superstring of $S$, and $\GREEDY(S)$ denotes the set of all outputs obtainable by repeatedly merging a distinct pair $(p, q)$ attaining the global maximum overlap over the current multiset.
+
+\begin{lemma}[Maximum-Overlap Monotonicity~\cite{BJL91,Chukhin26a}]
+\label{lem:ov-bound}
+For any instance $S \subseteq \Sigma^k$ of $k$-SCS, at every intermediate state $M$ of $\GREEDY$ on $S$, distinct strings $u, v \in M$ satisfy $u \not\sqsubseteq v$ and $\ov(u, v) = \ov(\mathrm{right}(u), \mathrm{left}(v)) \le k - 1$.
+\end{lemma}
+
+For a string $p = p_0 \cdots p_{m-1}$ of length $m \ge 1$, its cyclic length-$\ell$ substring starting at index $i$ is $\mathrm{csubstr}_\ell(p, i) = p_i p_{i+1} \cdots p_{i+\ell-1}$ (indices modulo $m$), and its \emph{cyclic $k$-spectrum} is $\CSpec_k(p) = \{\mathrm{csubstr}_k(p, i) : 0 \le i < m\}$. When $|\CSpec_k(p)| = m$, sequentially merging $\mathrm{csubstr}_k(p, i)$, $\mathrm{csubstr}_k(p, i+1)$, \dots, $\mathrm{csubstr}_k(p, i+m-1)$ uses $m - 1$ overlaps of length $k - 1$ (which is globally maximal by Lemma~\ref{lem:ov-bound}) and produces the cyclic shift $\mathrm{csubstr}_{m+k-1}(p, i)$ of length $m + k - 1$.
+
+\section{Main Results: Lower Bounds for $k = 4$ and $k = 5$}
+
+\subsection{Theorem 1: $\rho_4 \ge 23/12$ for $4$-SCS}
+
+\begin{theorem}
+\label{thm:k4}
+For fixed-length $4$-SCS, $\rho_4 \ge \frac{23}{12}$.
+\end{theorem}
+
+\begin{proof}
+Fix any integer $t \ge 1$ and alphabet $\Sigma_t = \{\texttt{A}, \texttt{B}, \texttt{X}_1, \dots, \texttt{X}_t\}$. For each block $i \in \{1, \dots, t\}$, define four cycles
+\[
+p_{i,1} = \texttt{ABAX}_i,\quad p_{i,2} = \texttt{AAX}_i,\quad p_{i,3} = \texttt{ABX}_i,\quad p_{i,4} = \texttt{AX}_i,
+\]
+and set $S_t^{(4)} = \bigcup_{i=1}^{t} \bigcup_{r=1}^{4} \CSpec_4(p_{i,r})$. Every $4$-mer in block $i$ contains $\texttt{X}_i$, so distinct blocks are pairwise disjoint. Within block $i$, the $4 + 3 + 3 + 2 = 12$ length-$4$ strings are pairwise distinct, yielding $|S_t^{(4)}| = 12t$.
+
+\textbf{Upper bound on $\OPT(S_t^{(4)})$.}
+Consider the explicit string of length $12t + 3$:
+\[
+w_t^{*(4)} = \texttt{ABA} \cdot \prod_{i=1}^{t} \bigl(\texttt{X}_i \texttt{A} \texttt{X}_i \texttt{AA} \texttt{X}_i \texttt{AB} \texttt{X}_i \texttt{ABA}\bigr).
+\]
+Each block factor preceded by the shared anchor $\texttt{ABA}$ forms the length-$15$ tour $\texttt{ABAX}_i\texttt{AX}_i\texttt{AAX}_i\texttt{ABX}_i\texttt{ABA}$, whose $12$ contiguous $4$-mers are precisely the $12$ strings of block $i$. Hence $\OPT(S_t^{(4)}) \le |w_t^{*(4)}| = 12t + 3$.
+
+\textbf{Valid $\GREEDY$ execution of length $23t$.}
+\emph{Phase 1 (overlap $3$):} By Lemma~\ref{lem:ov-bound}, overlap $3$ is globally maximal. Merging each cycle independently in every block $i \in [t]$ via $3$-overlaps yields $4t$ strings:
+\[
+u_{i,1} = \texttt{BAX}_i\texttt{ABAX}_i\ (7),\quad u_{i,2} = \texttt{AAX}_i\texttt{AAX}_i\ (6),\quad u_{i,3} = \texttt{ABX}_i\texttt{ABX}_i\ (6),\quad u_{i,4} = \texttt{X}_i\texttt{AX}_i\texttt{AX}_i\ (5).
+\]
+Every $u_{i,r}$ ends in $\texttt{X}_i$. For $i \neq j$, $\texttt{X}_i$ does not occur in any $u_{j,s}$, so $\ov(u_{i,r}, u_{j,s}) = 0$. Within block $i$, direct inspection of prefixes ($\texttt{BAX}_i, \texttt{AAX}_i, \texttt{ABX}_i, \texttt{X}_i\texttt{AX}_i$) and suffixes ($\texttt{BAX}_i, \texttt{AAX}_i, \texttt{ABX}_i, \texttt{X}_i\texttt{AX}_i$) shows that no distinct pair shares a suffix-prefix of length $\ge 2$, and the only length-$1$ overlaps occur into $u_{i,4}$ (which begins with $\texttt{X}_i$). Hence the global maximum overlap is $1$.
+
+\emph{Phase 2 (overlap $1$):} For each $i \in [t]$, merge $u_{i,1}$ and $u_{i,4}$ along their length-$1$ overlap $\texttt{X}_i$, producing
+\[
+v_i = u_{i,1} \odot u_{i,4} = \texttt{BAX}_i\texttt{ABAX}_i\texttt{AX}_i\texttt{AX}_i \quad (|v_i| = 7 + 5 - 1 = 11).
+\]
+\emph{Phase 3 (overlap $0$):} The remaining $3t$ strings $\{u_{i,2}, u_{i,3}, v_i\}_{i=1}^{t}$ all begin in $\{\texttt{A}, \texttt{B}\}$ with distinct length-$3$ prefixes ($\texttt{AAX}_i, \texttt{ABX}_i, \texttt{BAX}_i$) and end in $\texttt{X}_i$. Therefore every ordered pair of distinct strings has overlap $0$. Concatenating them yields $g_t \in \GREEDY(S_t^{(4)})$ of length $(6 + 6 + 11)t = 23t$.
+
+Consequently, $\rho_4 \ge \frac{23t}{12t + 3}$ for all $t \ge 1$, giving $\rho_4 \ge \frac{23}{12}$.
+\end{proof}
+
+\begin{corollary}
+\label{cor:k4-zero}
+Using the $3$-cycle block $\{\texttt{ABAX}_i, \texttt{AX}_i\texttt{B}, \texttt{AAX}_i\}$ ($10$ strings per block) with shifts $\texttt{X}_i\texttt{ABAX}_i\texttt{AB}$, $\texttt{X}_i\texttt{BAX}_i\texttt{BA}$, $\texttt{X}_i\texttt{AAX}_i\texttt{AA}$ eliminates Phase~2 entirely (zero residual overlap) and yields $\rho_4 \ge \frac{19}{10} = 1.90$.
+\end{corollary}
+
+\subsection{Theorem 2: $\rho_5 \ge 39/20$ for $5$-SCS}
+
+\begin{theorem}
+\label{thm:k5}
+For fixed-length $5$-SCS, $\rho_5 \ge \frac{39}{20}$.
+\end{theorem}
+
+\begin{proof}
+Fix $t \ge 1$ and $\Sigma_t = \{\texttt{A}, \texttt{B}, \texttt{X}_1, \dots, \texttt{X}_t\}$. For each block $i \in [t]$, define five cycles
+\[
+q_{i,1} = \texttt{AAX}_i\texttt{AB},\quad q_{i,2} = \texttt{AAAX}_i,\quad q_{i,3} = \texttt{AAX}_i\texttt{B},\quad q_{i,4} = \texttt{AX}_i\texttt{B},\quad q_{i,5} = \texttt{AX}_i\texttt{BB},
+\]
+and set $S_t^{(5)} = \bigcup_{i=1}^{t} \bigcup_{r=1}^{5} \CSpec_5(q_{i,r})$. Each block contributes $5 + 4 + 4 + 3 + 4 = 20$ distinct $5$-mers, all containing $\texttt{X}_i$, so $|S_t^{(5)}| = 20t$. Note that the length-$3$ cycle $q_{i,4} = \texttt{AX}_i\texttt{B}$ bridges the two length-$4$ cycles $q_{i,3}$ and $q_{i,5}$ via the shared $4$-mers $\texttt{AX}_i\texttt{BA}$ and $\texttt{BAX}_i\texttt{B}$.
+
+\textbf{Upper bound on $\OPT(S_t^{(5)})$.}
+The explicit string of length $20t + 4$,
+\[
+w_t^{*(5)} = \texttt{ABAA} \cdot \prod_{i=1}^{t} \bigl(\texttt{X}_i\texttt{BA}\texttt{X}_i\texttt{BBA}\texttt{X}_i\texttt{BAA}\texttt{X}_i\texttt{AAA}\texttt{X}_i\texttt{ABAA}\bigr),
+\]
+contains all $20$ length-$5$ strings of every block $i$ inside its length-$24$ anchor-to-anchor tour $\texttt{ABAA} \cdot \mathrm{body}_i$. Hence $\OPT(S_t^{(5)}) \le 20t + 4$.
+
+\textbf{Valid $\GREEDY$ execution of length $39t$.}
+\emph{Phase 1 (overlap $4$):} Merging each cycle independently via $4$-overlaps produces $5t$ strings, all starting with $\texttt{X}_i$:
+\begin{align*}
+u_{i,1} &= \texttt{X}_i\texttt{ABAAX}_i\texttt{ABA}\ (9), & u_{i,2} &= \texttt{X}_i\texttt{AAAX}_i\texttt{AAA}\ (8), & u_{i,3} &= \texttt{X}_i\texttt{BAAX}_i\texttt{BAA}\ (8), \\
+u_{i,4} &= \texttt{X}_i\texttt{BAX}_i\texttt{BAX}_i\ (7), & u_{i,5} &= \texttt{X}_i\texttt{BBAX}_i\texttt{BBA}\ (8).
+\end{align*}
+Since every $u_{j,s}$ starts with $\texttt{X}_j$ and $\texttt{X}_j$ does not occur in block $i \neq j$, all cross-block overlaps are $0$. Within block $i$, the five length-$4$ prefixes ($\texttt{X}_i\texttt{ABA}, \texttt{X}_i\texttt{AAA}, \texttt{X}_i\texttt{BAA}, \texttt{X}_i\texttt{BAX}_i, \texttt{X}_i\texttt{BBA}$) match no length-$\ge 2$ suffix of any distinct string in the block; the only positive overlaps are length-$1$ overlaps from $u_{i,4}$ (the unique string ending in $\texttt{X}_i$).
+
+\emph{Phase 2 (overlap $1$):} For each $i \in [t]$, merge $u_{i,4}$ and $u_{i,1}$ along $\texttt{X}_i$ to obtain $v_i = u_{i,4} \odot u_{i,1}$ of length $7 + 9 - 1 = 15$ (starting with $\texttt{X}_i$ and ending in $\texttt{A}$).
+
+\emph{Phase 3 (overlap $0$):} All remaining $4t$ strings $\{u_{i,2}, u_{i,3}, u_{i,5}, v_i\}_{i=1}^{t}$ start with $\texttt{X}_i$ (with pairwise distinct $4$-prefixes) and end in $\texttt{A}$, so every ordered pair of distinct strings has overlap $0$. Concatenating them yields $g_t \in \GREEDY(S_t^{(5)})$ of length $(8 + 8 + 8 + 15)t = 39t$. Thus $\rho_5 \ge \frac{39t}{20t + 4}$ for all $t \ge 1$, establishing $\rho_5 \ge \frac{39}{20}$.
+\end{proof}
+
+\begin{corollary}
+\label{cor:k5-zero}
+The $4$-cycle block $\{\texttt{ABABX}_i, \texttt{ABX}_i\texttt{B}, \texttt{AABX}_i, \texttt{ABBX}_i\}$ ($17$ strings per block) achieves zero residual overlap and yields $\rho_5 \ge \frac{33}{17} \approx 1.94118$.
+\end{corollary}
+
+\section{Computational Verification, Structural Obstruction, and Lean 4 Formalization}
+
+\paragraph{Independent Brute-Force Replay and Negative Controls.}
+Our Python verifier (\texttt{verify.py}) constructs raw $k$-mer sets $S_t^{(4)}$ ($t = 1..4$) and $S_t^{(5)}$ ($t = 1..3$), builds explicit Eulerian tours via Hierholzer's algorithm, and replays every single merge step while checking global maximum overlap over all ordered pairs by brute force. All positive checks pass. Three negative controls verify non-vacuity: (i)~reusing $\texttt{X}_1 = \texttt{X}_2$ collapses $|S_2^{(4)}|$ from $24$ to $12$; (ii)~breaking shift alignment in Theorem~\ref{thm:k5} triggers a Step-31 rejection (\texttt{ov=0 < global\_max=2}); and (iii)~injecting a suboptimal merge in Theorem~\ref{thm:k4} is rejected at Step~1 (\texttt{ov=2 < global\_max=3}).
+
+\paragraph{Structural Obstruction at $2n - 1$.}
+Both Theorems~\ref{thm:k4} and~\ref{thm:k5} satisfy $|g_{\text{block}}| = 2n - 1$ ($23 = 2 \cdot 12 - 1$ and $39 = 2 \cdot 20 - 1$). Exhaustive search over $2$-cycle ($n=8$) and $2$-fresh-symbol $3$-cycle ($n=12$) gadgets at $k=5$, as well as $360{,}000$ open-trail Eulerian blocks and $3$-letter greedy star extensions, confirmed zero solutions reaching $2.0$ in this single-anchor class: any shift of a length-$k$ anchor cycle satisfies $\mathrm{prefix}_{k-1} = \mathrm{suffix}_{k-1}$, forcing either a cross-block overlap of $k-1$ at the clean anchor or an intra-block overlap of at least $1$ with any short $\texttt{X}\cdots\texttt{X}$ cycle. Determining whether $\rho_4 = 2$ or $\rho_5 \ge 2$ via non-star or multi-anchor constructions remains an intriguing open problem.
+
+\paragraph{End-to-End Lean 4 Formalization.}
+In pure Lean~4 (\texttt{v4.14.0}, zero Mathlib dependencies, compiled with \texttt{-DwarningAsError=true}), we formalize the alphabet \texttt{Sym}, contiguous substrings \texttt{IsSubstring}, \texttt{CommonSuperstring}, maximum overlap \texttt{ov} and \texttt{merge} (with bidirectional specification theorems \texttt{ov\_hasOverlap}, \texttt{ov\_max}, and \texttt{ov\_le\_pred\_of\_disjoint\_kmers}), exact multiset \texttt{GreedyStep} and \texttt{GreedyReachable}, and a permutation-invariant block-lifting theorem (\texttt{greedySteps\_concatMap}). Using pure kernel reduction (\texttt{rfl}, with zero \texttt{sorry}, \texttt{admit}, \texttt{decide}, or \texttt{native\_decide}), we verify pairwise distinctness (\texttt{S4\_nodup}, \texttt{S5\_nodup}), OPT upper bounds (\texttt{wOpt4\_commonSuperstring}, \texttt{wOpt5\_commonSuperstring}), full end-to-end 3-phase greedy reachability directly from the raw $k$-mer sets (\texttt{greedy\_S4\_full}, \texttt{greedy\_S5\_full}), and both asymptotic rational lower bounds (\texttt{rho4\_ge\_23\_12}, \texttt{rho5\_ge\_39\_20}). Both \texttt{lake build} and \texttt{Audit.lean} pass with zero errors and zero warnings, and \texttt{\#print axioms} confirms that all 13 audited theorems depend solely on Lean's standard kernel foundations (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}); full execution logs are archived in \texttt{records/lean\_audit.log}.
+
+\begin{thebibliography}{9}
+\bibitem{BJL91}
+A.~Blum, T.~Jiang, M.~Li, J.~Tromp, and M.~Yannakakis,
+``Linear approximation of shortest superstrings,''
+\emph{Proc.\ 23rd ACM STOC}, pp.~328--336, 1991.
+
+\bibitem{CR18}
+B.~Cazaux and E.~Rivals,
+``Relationship between superstring and compression measures: new insights on the greedy conjecture,''
+\emph{Discrete Applied Mathematics}, 245:59--64, 2018.
+
+\bibitem{Chukhin26a}
+N.~Chukhin, A.~S.~Kulikov, I.~Mihajlin, and A.~Smal,
+``The Greedy Superstring Algorithm Achieves Ratio 2 for Strings of Length 6 Already,''
+\href{https://arxiv.org/abs/2608.20018}{arXiv:2608.20018v2}, Aug.\ 2026.
+
+\bibitem{Chukhin26b}
+N.~Chukhin, R.~Gajjala, J.~Harviainen, A.~S.~Kulikov, I.~Mihajlin, H.~Shibata, and A.~V.~Smal,
+``The Greedy Superstring Conjecture Is False,''
+\href{https://arxiv.org/abs/2609.01365}{arXiv:2609.01365v2}, Nov.\ 2026.
+
+\bibitem{GMS80}
+J.~Gallant, D.~Maier, and J.~A.~Storer,
+``On finding minimal length superstrings,''
+\emph{J.\ Comput.\ Syst.\ Sci.}, 20(1):50--58, 1980.
+
+\bibitem{CPM15}
+A.~S.~Kulikov, S.~Savinov, and E.~Sluzhaev,
+``Greedy Conjecture for Strings of Length 4,''
+\emph{Proc.\ 26th Annual Symposium on Combinatorial Pattern Matching (CPM 2015)}, LNCS~9133, pp.~307--315, Springer, 2015 (\href{https://dblp.org/rec/conf/cpm/KulikovSS15}{DBLP}).
+
+\bibitem{TU88}
+J.~Tarhio and E.~Ukkonen,
+``A greedy approximation algorithm for constructing shortest common superstrings,''
+\emph{Theoretical Computer Science}, 57(1):131--145, 1988.
+\end{thebibliography}
+
+\end{document}

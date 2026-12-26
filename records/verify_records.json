@@ -1,0 +1,114 @@
+[
+  {
+    "theorem": "Thm1_k4_23_12",
+    "k": 4,
+    "t": 1,
+    "n": 12,
+    "opt_ub": 15,
+    "greedy": 23
+  },
+  {
+    "theorem": "Thm1_k4_23_12",
+    "k": 4,
+    "t": 2,
+    "n": 24,
+    "opt_ub": 27,
+    "greedy": 46
+  },
+  {
+    "theorem": "Thm1_k4_23_12",
+    "k": 4,
+    "t": 3,
+    "n": 36,
+    "opt_ub": 39,
+    "greedy": 69
+  },
+  {
+    "theorem": "Thm1_k4_23_12",
+    "k": 4,
+    "t": 4,
+    "n": 48,
+    "opt_ub": 51,
+    "greedy": 92
+  },
+  {
+    "theorem": "Cor1b_k4_19_10",
+    "k": 4,
+    "t": 1,
+    "n": 10,
+    "opt_ub": 13,
+    "greedy": 19
+  },
+  {
+    "theorem": "Cor1b_k4_19_10",
+    "k": 4,
+    "t": 2,
+    "n": 20,
+    "opt_ub": 23,
+    "greedy": 38
+  },
+  {
+    "theorem": "Cor1b_k4_19_10",
+    "k": 4,
+    "t": 3,
+    "n": 30,
+    "opt_ub": 33,
+    "greedy": 57
+  },
+  {
+    "theorem": "Cor1b_k4_19_10",
+    "k": 4,
+    "t": 4,
+    "n": 40,
+    "opt_ub": 43,
+    "greedy": 76
+  },
+  {
+    "theorem": "Thm2_k5_39_20",
+    "k": 5,
+    "t": 1,
+    "n": 20,
+    "opt_ub": 24,
+    "greedy": 39
+  },
+  {
+    "theorem": "Thm2_k5_39_20",
+    "k": 5,
+    "t": 2,
+    "n": 40,
+    "opt_ub": 44,
+    "greedy": 78
+  },
+  {
+    "theorem": "Thm2_k5_39_20",
+    "k": 5,
+    "t": 3,
+    "n": 60,
+    "opt_ub": 64,
+    "greedy": 117
+  },
+  {
+    "theorem": "Cor2b_k5_33_17",
+    "k": 5,
+    "t": 1,
+    "n": 17,
+    "opt_ub": 21,
+    "greedy": 33
+  },
+  {
+    "theorem": "Cor2b_k5_33_17",
+    "k": 5,
+    "t": 2,
+    "n": 34,
+    "opt_ub": 38,
+    "greedy": 66
+  },
+  {
+    "theorem": "Cor2b_k5_33_17",
+    "k": 5,
+    "t": 3,
+    "n": 51,
+    "opt_ub": 55,
+    "greedy": 99
+  }
+]

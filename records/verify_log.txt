@@ -1,0 +1,40 @@
+============================================================================
+POSITIVE VERIFICATION SUITE (FROM-SCRATCH BRUTE-FORCE GREEDY REPLAY)
+============================================================================
+
+[Theorem 1: k = 4, rho_4 >= 23/12 = 1.916667 (beats 7/4 = 1.75)]
+  t=1: |S_t|= 12, OPT<= 15, |g_t|= 23, ratio=1.533333 (limit 23/12=1.916667) [PASS]
+  t=2: |S_t|= 24, OPT<= 27, |g_t|= 46, ratio=1.703704 (limit 23/12=1.916667) [PASS]
+  t=3: |S_t|= 36, OPT<= 39, |g_t|= 69, ratio=1.769231 (limit 23/12=1.916667) [PASS]
+  t=4: |S_t|= 48, OPT<= 51, |g_t|= 92, ratio=1.803922 (limit 23/12=1.916667) [PASS]
+
+[Corollary 1b: k = 4 zero-overlap 3-cycle, rho_4 >= 19/10 = 1.900000]
+  t=1: |S_t|= 10, OPT<= 13, |g_t|= 19, ratio=1.461538 (limit 19/10=1.900000) [PASS]
+  t=2: |S_t|= 20, OPT<= 23, |g_t|= 38, ratio=1.652174 (limit 19/10=1.900000) [PASS]
+  t=3: |S_t|= 30, OPT<= 33, |g_t|= 57, ratio=1.727273 (limit 19/10=1.900000) [PASS]
+  t=4: |S_t|= 40, OPT<= 43, |g_t|= 76, ratio=1.767442 (limit 19/10=1.900000) [PASS]
+
+[Theorem 2: k = 5, rho_5 >= 39/20 = 1.950000 (beats 9/5 = 1.80)]
+  t=1: |S_t|= 20, OPT<= 24, |g_t|= 39, ratio=1.625000 (limit 39/20=1.950000) [PASS]
+  t=2: |S_t|= 40, OPT<= 44, |g_t|= 78, ratio=1.772727 (limit 39/20=1.950000) [PASS]
+  t=3: |S_t|= 60, OPT<= 64, |g_t|=117, ratio=1.828125 (limit 39/20=1.950000) [PASS]
+
+[Corollary 2b: k = 5 zero-overlap 4-cycle, rho_5 >= 33/17 = 1.941176]
+  t=1: |S_t|= 17, OPT<= 21, |g_t|= 33, ratio=1.571429 (limit 33/17=1.941176) [PASS]
+  t=2: |S_t|= 34, OPT<= 38, |g_t|= 66, ratio=1.736842 (limit 33/17=1.941176) [PASS]
+  t=3: |S_t|= 51, OPT<= 55, |g_t|= 99, ratio=1.800000 (limit 33/17=1.941176) [PASS]
+
+============================================================================
+NEGATIVE CONTROL SUITE (PROVING CORE HYPOTHESES ARE NON-VACUOUS)
+============================================================================
+
+[Negative Control 1: Drop fresh-symbol isolation (X1 == X2) in k=4 Theorem 1]
+  Expected 24 distinct 4-mers for t=2, got 12 (100% block collision). Iterated scaling breaks as predicted. [NEGATIVE CONTROL PASS]
+
+[Negative Control 2: Break shift alignment in k=5 Theorem 2 (AAXAB start=0 instead of 2)]
+  Verifier caught broken shift alignment (creates overlap >= 2): Step 31: NON-GREEDY MERGE! chosen ov=0 < global_max=2 [NEGATIVE CONTROL PASS]
+
+[Negative Control 3: Inject suboptimal merge (ov < global_max) in k=4 Theorem 1]
+  Verifier correctly rejected non-greedy merge: Step 1: NON-GREEDY MERGE! chosen ov=2 < global_max=3 [NEGATIVE CONTROL PASS]
+
+ALL POSITIVE VERIFICATIONS AND ALL 3 NEGATIVE CONTROLS PASSED!

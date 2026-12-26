@@ -1,0 +1,104 @@
+=== LEAN 4 END-TO-END AUDIT LOG (kscs_greedy_bounds R2) ===
+Timestamp (UTC): 2026-12-03T02:41:49Z
+Lean version: Lean (version 4.14.0, x86_64-unknown-linux-gnu, commit 410fab728470, Release)
+Lake version: Lake version 5.0.0-410fab7 (Lean version 4.14.0)
+
+=== [CMD 1] lake clean && lake build -- -DwarningAsError=true ===
+info: kscs_greedy_bounds: no previous manifest, creating one from scratch
+info: toolchain not updated; already up-to-date
+✔ [2/5] Built KSCS.Basic
+✔ [3/5] Built KSCS.TheoremK4
+✔ [4/5] Built KSCS.TheoremK5
+Build completed successfully.
+EXIT_CODE: 0
+
+=== [CMD 2] lake env lean -DwarningAsError=true Audit.lean ===
+KSCS.ov_hasOverlap : ∀ (u v : KSCS.Str), KSCS.HasOverlap u v (KSCS.ov u v)
+KSCS.ov_max : ∀ (u v : KSCS.Str) (l : Nat), KSCS.HasOverlap u v l → l ≤ KSCS.ov u v
+KSCS.ov_le_pred_of_disjoint_kmers : ∀ (k : Nat),
+  1 ≤ k →
+    ∀ (u v : KSCS.Str),
+      (∀ (s : KSCS.Str), List.length s = k → KSCS.IsSubstring s u → ¬KSCS.IsSubstring s v) → KSCS.ov u v ≤ k - 1
+KSCS.greedy_concat_last_X : ∀ (B : Nat → KSCS.Str),
+  (∀ (i : Nat), ∃ bp, B i = bp ++ [KSCS.Sym.X i]) →
+    (∀ (i j : Nat), i ≠ j → ¬KSCS.Sym.X j ∈ B i) →
+      ∀ (idx : List Nat) (acc : KSCS.Str) (c : Nat),
+        (∃ ap, acc = ap ++ [KSCS.Sym.X c]) →
+          (∀ (j : Nat), j ∈ idx → ¬KSCS.Sym.X j ∈ acc) →
+            (∀ (j : Nat), j ∈ idx → ¬KSCS.Sym.X c ∈ B j) →
+              idx.Nodup →
+                ∃ g,
+                  KSCS.GreedyReachable (acc :: List.map B idx) g ∧
+                    List.length g = List.length acc + KSCS.totalLength (List.map B idx)
+KSCS.greedy_concat_head_X : ∀ (B : Nat → KSCS.Str),
+  (∀ (i : Nat), ∃ bt, B i = KSCS.Sym.X i :: bt) →
+    (∀ (i j : Nat), i ≠ j → ¬KSCS.Sym.X j ∈ B i) →
+      ∀ (idx : List Nat) (acc : KSCS.Str) (c : Nat),
+        (∃ at_, acc = KSCS.Sym.X c :: at_) →
+          (∀ (j : Nat), j ∈ idx → ¬KSCS.Sym.X j ∈ acc) →
+            (∀ (j : Nat), j ∈ idx → ¬KSCS.Sym.X c ∈ B j) →
+              idx.Nodup →
+                ∃ g,
+                  KSCS.GreedyReachable (acc :: List.map B idx) g ∧
+                    List.length g = List.length acc + KSCS.totalLength (List.map B idx)
+KSCS.greedySteps_concatMap : ∀ (F G : Nat → List KSCS.Str) (m : Nat) (P : Nat → KSCS.Str → Prop),
+  (∀ (i : Nat), KSCS.LocalGreedySteps m (P i) (F i) (G i)) →
+    (∀ (i : Nat) (s : KSCS.Str), s ∈ F i → P i s) →
+      (∀ (i : Nat) (s : KSCS.Str), s ∈ G i → P i s) →
+        (∀ (i : Nat), KSCS.MaxOverlap (F i) m) →
+          (∀ (i : Nat), KSCS.MaxOverlap (G i) m) →
+            (∀ (i j : Nat), i ≠ j → ∀ (u : KSCS.Str), P i u → ∀ (v : KSCS.Str), P j v → KSCS.ov u v ≤ m) →
+              ∀ (xs : List Nat),
+                xs.Nodup → ∃ M_end, KSCS.GreedySteps (KSCS.concatMap F xs) M_end ∧ M_end.Perm (KSCS.concatMap G xs)
+KSCS.K4.S4_allLen : ∀ (t : Nat), KSCS.AllLen 4 (KSCS.K4.S4 t)
+KSCS.K4.S4_length : ∀ (t : Nat), (KSCS.K4.S4 t).length = 12 * t
+KSCS.K4.S4_nodup : ∀ (t : Nat), (KSCS.K4.S4 t).Nodup
+KSCS.K4.wOpt4_length : ∀ (t : Nat), List.length (KSCS.K4.wOpt4 t) = 12 * t + 3
+KSCS.K4.wOpt4_commonSuperstring : ∀ (t : Nat), KSCS.CommonSuperstring (KSCS.K4.S4 t) (KSCS.K4.wOpt4 t)
+KSCS.K4.greedy_B4_blocks : ∀ (t : Nat),
+  1 ≤ t → ∃ g, KSCS.GreedyReachable (List.map KSCS.K4.B4 (List.range t)) g ∧ List.length g = 23 * t
+KSCS.K4.greedy_S4_full : ∀ (t : Nat), 1 ≤ t → ∃ g, KSCS.GreedyReachable (KSCS.K4.S4 t) g ∧ List.length g = 23 * t
+KSCS.K4.rho4_ge_23_12 : ∀ (p q : Nat),
+  0 < q →
+    12 * p < 23 * q →
+      ∃ t g,
+        1 ≤ t ∧
+          KSCS.AllLen 4 (KSCS.K4.S4 t) ∧
+            (KSCS.K4.S4 t).Nodup ∧
+              KSCS.CommonSuperstring (KSCS.K4.S4 t) (KSCS.K4.wOpt4 t) ∧
+                KSCS.GreedyReachable (KSCS.K4.S4 t) g ∧ p * List.length (KSCS.K4.wOpt4 t) < q * List.length g
+KSCS.K5.S5_allLen : ∀ (t : Nat), KSCS.AllLen 5 (KSCS.K5.S5 t)
+KSCS.K5.S5_length : ∀ (t : Nat), (KSCS.K5.S5 t).length = 20 * t
+KSCS.K5.S5_nodup : ∀ (t : Nat), (KSCS.K5.S5 t).Nodup
+KSCS.K5.wOpt5_length : ∀ (t : Nat), List.length (KSCS.K5.wOpt5 t) = 20 * t + 4
+KSCS.K5.wOpt5_commonSuperstring : ∀ (t : Nat), KSCS.CommonSuperstring (KSCS.K5.S5 t) (KSCS.K5.wOpt5 t)
+KSCS.K5.greedy_B5_blocks : ∀ (t : Nat),
+  1 ≤ t → ∃ g, KSCS.GreedyReachable (List.map KSCS.K5.B5 (List.range t)) g ∧ List.length g = 39 * t
+KSCS.K5.greedy_S5_full : ∀ (t : Nat), 1 ≤ t → ∃ g, KSCS.GreedyReachable (KSCS.K5.S5 t) g ∧ List.length g = 39 * t
+KSCS.K5.rho5_ge_39_20 : ∀ (p q : Nat),
+  0 < q →
+    20 * p < 39 * q →
+      ∃ t g,
+        1 ≤ t ∧
+          KSCS.AllLen 5 (KSCS.K5.S5 t) ∧
+            (KSCS.K5.S5 t).Nodup ∧
+              KSCS.CommonSuperstring (KSCS.K5.S5 t) (KSCS.K5.wOpt5 t) ∧
+                KSCS.GreedyReachable (KSCS.K5.S5 t) g ∧ p * List.length (KSCS.K5.wOpt5 t) < q * List.length g
+'KSCS.ov_hasOverlap' depends on axioms: [propext]
+'KSCS.ov_max' depends on axioms: [propext]
+'KSCS.ov_le_pred_of_disjoint_kmers' depends on axioms: [propext, Quot.sound]
+'KSCS.K4.S4_nodup' depends on axioms: [propext, Classical.choice, Quot.sound]
+'KSCS.K4.wOpt4_commonSuperstring' depends on axioms: [propext, Classical.choice, Quot.sound]
+'KSCS.K4.greedy_B4_blocks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'KSCS.K4.greedy_S4_full' depends on axioms: [propext, Classical.choice, Quot.sound]
+'KSCS.K4.rho4_ge_23_12' depends on axioms: [propext, Classical.choice, Quot.sound]
+'KSCS.K5.S5_nodup' depends on axioms: [propext, Classical.choice, Quot.sound]
+'KSCS.K5.wOpt5_commonSuperstring' depends on axioms: [propext, Classical.choice, Quot.sound]
+'KSCS.K5.greedy_B5_blocks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'KSCS.K5.greedy_S5_full' depends on axioms: [propext, Classical.choice, Quot.sound]
+'KSCS.K5.rho5_ge_39_20' depends on axioms: [propext, Classical.choice, Quot.sound]
+EXIT_CODE: 0
+
+=== [CMD 3] Static Hygiene Scan ===
+grep -rnE '\b(sorry|admit|axiom|native_decide|decide|unsafe|implemented_by|extern)\b' Audit.lean KSCS/
+(0 matches)
